@@ -7,7 +7,7 @@
     'https://ovp.dresel.systems/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
   ];
-  const RADII = [1500, 4000];          // Suchradius in Metern, zweiter Versuch bei zu wenigen Treffern
+  const RADII = [500, 1500, 4000];     // Suchradius in Metern: klein anfangen, bei zu wenigen Treffern erweitern
   const REFETCH_DIST = 600;            // neu laden, wenn man sich so weit bewegt hat
   const REFETCH_AGE = 20 * 60 * 1000;  // oder die Daten so alt sind
   const MIN_FETCH_GAP = 60 * 1000;     // nie öfter als einmal pro Minute abfragen
@@ -71,10 +71,10 @@
     // Abfragepunkt auf ca. 100 m gerundet: genauer muss der Server deinen Standort nicht kennen
     const lat = Math.round(center.lat * 1000) / 1000;
     const lon = Math.round(center.lon * 1000) / 1000;
-    const r = radius + 150;
+    const r = radius + 150; // Puffer für den gerundeten Abfragepunkt
     const q = '[out:json][timeout:20];' +
       `nwr(around:${r},${lat},${lon})["amenity"~"^(bar|pub|biergarten|nightclub)$"];` +
-      'out center tags qt 200;';
+      'out center tags qt 500;';
     let lastErr;
     for (const url of ENDPOINTS) {
       try {

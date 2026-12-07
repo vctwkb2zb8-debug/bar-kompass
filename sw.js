@@ -1,6 +1,6 @@
 'use strict';
 // Hält nur die App selbst offline bereit. Standort- und Lokaldaten werden nie zwischengespeichert.
-const CACHE = 'bar-kompass-v3';
+const CACHE = 'bar-kompass-v4';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'oh.js', 'datenschutz.html',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
