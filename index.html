@@ -71,6 +71,32 @@
         <a href="datenschutz.html">Datenschutz</a>
       </footer>
     </section>
+
+    <!-- Bar-Roulette: einarmiger Bandit -->
+    <div id="slot" class="slot-overlay hidden" role="dialog" aria-modal="true" aria-label="Bar-Roulette">
+      <div class="slot-machine">
+        <div class="slot-sign">🍺 BAR-ROULETTE 🍺</div>
+        <div class="slot-body">
+          <div class="reels">
+            <div class="reel"><div class="strip"></div></div>
+            <div class="reel"><div class="strip"></div></div>
+            <div class="reel"><div class="strip"></div></div>
+          </div>
+          <div id="lever" class="lever" aria-label="Hebel ziehen" role="button" tabindex="0">
+            <div class="lever-arm"><div class="lever-knob"></div></div>
+            <div class="lever-base"></div>
+          </div>
+        </div>
+        <div id="slotMsg" class="slot-msg">Zieh am Hebel!</div>
+        <div id="slotResult" class="slot-result hidden">
+          <div class="jackpot">JACKPOT!</div>
+          <div id="slotName" class="slot-name"></div>
+          <div id="slotMeta" class="slot-meta"></div>
+          <button id="slotGo" class="btn primary">Hinlaufen</button>
+        </div>
+        <button id="slotClose" class="slot-close" aria-label="Schließen">✕</button>
+      </div>
+    </div>
   </main>
   <script src="oh.js"></script>
   <script src="app.js"></script>

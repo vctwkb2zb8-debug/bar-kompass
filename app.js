@@ -177,7 +177,6 @@
   }
 
   function render() {
-    if (st.spinning) return;
     const list = candidates();
     const t = currentTarget(list);
     st.targetId = t ? t.id : null;
@@ -303,32 +302,119 @@
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   }
 
-  // ---------- Roulette ----------
-  function roulette() {
-    const pool = candidates().filter((b) => b.dist <= ROULETTE_RADIUS);
-    const list = pool.length ? pool : candidates().slice(0, 10);
-    if (list.length < 2) { setHint('Für Roulette braucht es mindestens zwei geöffnete Lokale in der Nähe.'); return; }
-    const pick = list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
-    st.spinning = true;
-    el.target.classList.add('spinning');
-    el.roulette.disabled = true;
-    let i = 0, delay = 60;
-    const step = () => {
-      const b = list[i++ % list.length];
-      el.name.textContent = b.name;
-      el.distance.textContent = fmtDist(b.dist);
-      delay *= 1.12;
-      if (delay < 380) return setTimeout(step, delay);
-      st.spinning = false;
-      el.target.classList.remove('spinning');
-      el.roulette.disabled = false;
-      st.targetId = pick.id;
-      st.mode = 'roulette';
-      if (navigator.vibrate) navigator.vibrate(60);
-      render();
-    };
-    step();
+  // ---------- Roulette (Spielautomat) ----------
+  const SYMBOLS = ['🍺', '🍻', '🍸', '🍷', '🥃', '🍹', '🍾', '🍋'];
+  const slot = {
+    box: $('slot'), lever: $('lever'), msg: $('slotMsg'), result: $('slotResult'),
+    name: $('slotName'), meta: $('slotMeta'), go: $('slotGo'), close: $('slotClose'),
+    reels: Array.from(document.querySelectorAll('.reel')),
+    pool: [], pick: null, busy: false,
+  };
+  const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function fillStrip(reel, count, last) {
+    const strip = reel.querySelector('.strip');
+    strip.replaceChildren();
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement('div');
+      d.textContent = i === count - 1 ? last : SYMBOLS[rnd(SYMBOLS.length)];
+      strip.append(d);
+    }
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateY(0)';
+    reel.classList.remove('win');
+    return strip;
   }
+
+  function openSlot() {
+    const pool = candidates().filter((b) => b.dist <= ROULETTE_RADIUS);
+    slot.pool = pool.length >= 2 ? pool : candidates().slice(0, 10);
+    if (slot.pool.length < 2) { setHint('Für Roulette braucht es mindestens zwei geöffnete Lokale in der Nähe.'); return; }
+    slot.pick = null;
+    slot.busy = false;
+    slot.reels.forEach((r) => fillStrip(r, 1, SYMBOLS[rnd(SYMBOLS.length)]));
+    slot.result.classList.add('hidden');
+    slot.msg.textContent = 'Zieh am Hebel!';
+    slot.lever.classList.remove('locked', 'pulled');
+    slot.box.classList.remove('hidden');
+  }
+
+  function closeSlot() { slot.box.classList.add('hidden'); }
+
+  function spin() {
+    if (slot.busy) return;
+    slot.busy = true;
+    slot.lever.classList.add('pulled', 'locked');
+    setTimeout(() => slot.lever.classList.remove('pulled'), 350);
+    if (navigator.vibrate) navigator.vibrate(30);
+    slot.pick = slot.pool[rnd(slot.pool.length)];
+    slot.msg.textContent = 'Rattert …';
+    slot.result.classList.add('hidden');
+
+    const h = slot.reels[0].getBoundingClientRect().height;
+    const stops = [];
+    slot.reels.forEach((reel, i) => {
+      const count = reduceMotion ? 2 : 22 + i * 8;
+      const strip = fillStrip(reel, count, '🍺');
+      const dur = reduceMotion ? 0.3 : 1.4 + i * 0.55;
+      strip.getBoundingClientRect(); // Startposition festschreiben
+      strip.style.transition = `transform ${dur}s cubic-bezier(.15,.7,.25,1.04)`;
+      strip.style.transform = `translateY(${-(count - 1) * h}px)`;
+      stops.push(new Promise((res) => setTimeout(() => {
+        if (navigator.vibrate) navigator.vibrate(15);
+        res();
+      }, dur * 1000)));
+    });
+
+    Promise.all(stops).then(() => {
+      slot.reels.forEach((r) => r.classList.add('win'));
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+      const b = slot.pick;
+      slot.msg.textContent = '🍺 🍺 🍺';
+      slot.name.textContent = b.name;
+      slot.meta.textContent = fmtDist(b.dist) + ' · ' + b.type + ' · ' + b.statusText;
+      slot.result.classList.remove('hidden');
+      slot.lever.classList.remove('locked');
+      slot.busy = false;
+    });
+  }
+
+  // Hebel: antippen oder nach unten ziehen
+  (() => {
+    const arm = slot.lever.querySelector('.lever-arm');
+    let startY = null, progress = 0;
+    slot.lever.addEventListener('pointerdown', (e) => {
+      if (slot.busy) return;
+      startY = e.clientY; progress = 0;
+      slot.lever.setPointerCapture(e.pointerId);
+      slot.lever.classList.add('dragging');
+    });
+    slot.lever.addEventListener('pointermove', (e) => {
+      if (startY === null) return;
+      progress = Math.max(0, Math.min(1, (e.clientY - startY) / 110));
+      arm.style.transform = `scaleY(${1 - 1.45 * progress})`;
+    });
+    const end = () => {
+      if (startY === null) return;
+      startY = null;
+      slot.lever.classList.remove('dragging');
+      arm.style.transform = '';
+      if (progress > 0.45 || progress < 0.05) spin(); // weit gezogen oder einfach angetippt
+    };
+    slot.lever.addEventListener('pointerup', end);
+    slot.lever.addEventListener('pointercancel', () => { startY = null; slot.lever.classList.remove('dragging'); arm.style.transform = ''; });
+    slot.lever.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spin(); } });
+  })();
+
+  slot.go.addEventListener('click', () => {
+    if (!slot.pick) return;
+    st.targetId = slot.pick.id;
+    st.mode = 'roulette';
+    closeSlot();
+    render();
+  });
+  slot.close.addEventListener('click', closeSlot);
 
   // ---------- Start ----------
   el.startBtn.addEventListener('click', async () => {
@@ -338,7 +424,7 @@
     await startCompass();   // muss direkt im Tipp passieren (iOS)
     startGps();
   });
-  el.roulette.addEventListener('click', roulette);
+  el.roulette.addEventListener('click', openSlot);
   el.nearest.addEventListener('click', () => { st.mode = 'nearest'; render(); });
   el.only.addEventListener('change', () => { st.onlyConfirmed = el.only.checked; render(); });
 
