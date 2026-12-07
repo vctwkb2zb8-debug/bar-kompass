@@ -7,7 +7,13 @@
     'https://ovp.dresel.systems/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
   ];
-  const RADII = [500, 1500, 4000];     // Suchradius in Metern: klein anfangen, bei zu wenigen Treffern erweitern
+  // Kategorien: Suchradius in Metern klein anfangen, bei zu wenigen Treffern erweitern
+  const CATS = {
+    all: { radii: [500, 1500, 4000], limit: ' 500', label: 'Lokale', match: () => true },
+    // Datenschutz: Der Server bekommt dieselbe Abfrage wie bei "Alle", nur mit größerem Radius.
+    // Gefiltert wird erst auf dem Handy, damit niemand sieht, dass gezielt Gay Bars gesucht werden.
+    gay: { radii: [3000, 10000, 25000], limit: '', label: 'Gay Bars', match: (b) => b.lgbtq },
+  };
   const REFETCH_DIST = 300;            // neu laden, wenn man sich so weit bewegt hat
   const REFETCH_AGE = 20 * 60 * 1000;  // oder die Daten so alt sind
   const MIN_FETCH_GAP = 60 * 1000;     // nie öfter als einmal pro Minute abfragen
@@ -18,7 +24,7 @@
   // ---------- Zustand ----------
   const st = {
     pos: null, heading: null, target: null, hasCompass: false,
-    bars: [], lastFetch: null, fetching: false,
+    cat: 'all', cache: { all: { bars: [], lastFetch: null }, gay: { bars: [], lastFetch: null } }, fetching: false,
     targetId: null, mode: 'nearest',
     onlyConfirmed: false, spinning: false,
     arrowRot: 0, dialRot: 0,
@@ -67,14 +73,14 @@
   }
 
   // ---------- Daten von OpenStreetMap ----------
-  async function fetchBars(center, radius) {
+  async function fetchBars(center, radius, cat) {
     // Abfragepunkt auf ca. 100 m gerundet: genauer muss der Server deinen Standort nicht kennen
     const lat = Math.round(center.lat * 1000) / 1000;
     const lon = Math.round(center.lon * 1000) / 1000;
     const r = radius + 150; // Puffer für den gerundeten Abfragepunkt
     const q = '[out:json][timeout:20];' +
       `nwr(around:${r},${lat},${lon})["amenity"~"^(bar|pub|biergarten|nightclub)$"];` +
-      'out center tags qt 500;';
+      `out center tags qt${CATS[cat].limit};`;
     let lastErr;
     for (const url of ENDPOINTS) {
       try {
@@ -91,7 +97,7 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json(); // Fehlerseiten kommen als HTML und landen im catch
         if (!json || !Array.isArray(json.elements)) throw new Error('Ungültige Antwort');
-        return normalize(json);
+        return normalize(json).filter(CATS[cat].match);
       } catch (e) {
         lastErr = e;
       }
@@ -113,6 +119,7 @@
         id: String(e.type) + String(e.id),
         lat, lon, name, type,
         oh: typeof tags.opening_hours === 'string' ? tags.opening_hours : null,
+        lgbtq: tags.lgbtq === 'primary' || tags.lgbtq === 'only',
       });
     }
     return out;
@@ -121,28 +128,31 @@
   async function maybeFetch(force = false) {
     if (!st.pos || st.fetching) return;
     const now = Date.now();
-    const lf = st.lastFetch;
+    const cat = st.cat;
+    const c = st.cache[cat];
+    const lf = c.lastFetch;
     if (lf && now - lf.time < MIN_FETCH_GAP) return;
     if (!force && lf && distance(lf.center, st.pos) < REFETCH_DIST && now - lf.time < REFETCH_AGE) return;
 
     st.fetching = true;
-    if (!st.bars.length) setHint('Suche Lokale in deiner Nähe …');
+    if (!c.bars.length) setHint('Suche ' + CATS[cat].label + ' in deiner Nähe …');
     try {
       let bars = [];
-      for (const r of RADII) {
-        bars = await fetchBars(st.pos, r);
+      for (const r of CATS[cat].radii) {
+        bars = await fetchBars(st.pos, r, cat);
         const usable = withStatus(bars).filter(visible);
         if (usable.length >= 3) break;
       }
-      st.bars = bars;
-      st.lastFetch = { time: Date.now(), center: { ...st.pos } };
+      c.bars = bars;
+      c.lastFetch = { time: Date.now(), center: { ...st.pos } };
       setHint('');
     } catch (e) {
-      st.lastFetch = { time: Date.now(), center: { ...st.pos } };
+      c.lastFetch = { time: Date.now(), center: { ...st.pos } };
       setHint('Lokale konnten gerade nicht geladen werden. Neuer Versuch in einer Minute.');
     } finally {
       st.fetching = false;
       render();
+      if (st.cat !== cat) maybeFetch(); // Reiter wurde während des Ladens gewechselt
     }
   }
 
@@ -158,7 +168,7 @@
   const visible = (b) => b.state === 'open' || (!st.onlyConfirmed && b.state === 'unknown');
 
   function candidates() {
-    return withStatus(st.bars).filter(visible).sort((a, b) => a.dist - b.dist);
+    return withStatus(st.cache[st.cat].bars).filter(visible).sort((a, b) => a.dist - b.dist);
   }
 
   function currentTarget(list) {
@@ -188,7 +198,11 @@
 
     if (!t) {
       el.distance.textContent = '–';
-      el.name.textContent = st.lastFetch ? 'Gerade nichts Geöffnetes in der Nähe' : 'Suche Lokale in deiner Nähe';
+      const lf = st.cache[st.cat].lastFetch;
+      const km = CATS[st.cat].radii.at(-1) / 1000;
+      el.name.textContent = !lf ? 'Suche ' + CATS[st.cat].label + ' in deiner Nähe'
+        : st.cat === 'gay' ? 'Keine geöffnete Gay Bar im Umkreis von ' + km + ' km gefunden'
+        : 'Gerade nichts Geöffnetes in der Nähe';
       el.status.textContent = '';
       el.route.classList.add('hidden');
     } else {
@@ -210,7 +224,7 @@
     if (!items.length) {
       const li = document.createElement('li');
       li.className = 'empty';
-      li.textContent = st.lastFetch ? 'Keine passenden Lokale gefunden.' : 'Lädt …';
+      li.textContent = st.cache[st.cat].lastFetch ? 'Keine passenden Lokale gefunden.' : 'Lädt …';
       el.list.append(li);
       return;
     }
@@ -469,6 +483,19 @@
   });
   el.roulette.addEventListener('click', openSlot);
   el.nearest.addEventListener('click', () => { st.mode = 'nearest'; render(); });
+  document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
+    if (st.cat === tab.dataset.cat) return;
+    st.cat = tab.dataset.cat;
+    st.mode = 'nearest';
+    document.querySelectorAll('.tab').forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    setHint('');
+    render();
+    maybeFetch();
+  }));
   el.only.addEventListener('change', () => { st.onlyConfirmed = el.only.checked; render(); });
 
   // Öffnungsstatus jede Minute neu bewerten, bei Bedarf neu laden

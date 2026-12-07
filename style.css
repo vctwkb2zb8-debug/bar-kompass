@@ -202,3 +202,9 @@ h1 { margin: 18px 0 6px; font-size: 32px; }
 }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 @keyframes blink { 50% { opacity: .3; } }
+
+/* Reiter */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #0e1022; padding: 4px; border-radius: 14px; margin-bottom: 8px; }
+.tab { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; padding: 9px 6px; border-radius: 10px; cursor: pointer; }
+.tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px #0006; }
+.tab[data-cat="gay"].active { background: linear-gradient(90deg, #e40303aa, #ff8c00aa, #ffed00aa, #008026aa, #004dffaa, #750787aa); text-shadow: 0 1px 3px #000a; }
