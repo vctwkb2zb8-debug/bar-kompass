@@ -8,7 +8,7 @@
     'https://overpass.private.coffee/api/interpreter',
   ];
   const RADII = [500, 1500, 4000];     // Suchradius in Metern: klein anfangen, bei zu wenigen Treffern erweitern
-  const REFETCH_DIST = 600;            // neu laden, wenn man sich so weit bewegt hat
+  const REFETCH_DIST = 300;            // neu laden, wenn man sich so weit bewegt hat
   const REFETCH_AGE = 20 * 60 * 1000;  // oder die Daten so alt sind
   const MIN_FETCH_GAP = 60 * 1000;     // nie öfter als einmal pro Minute abfragen
   const ARRIVED = 25;                  // "Du bist da" unter dieser Distanz (m)
