@@ -321,7 +321,7 @@
       d.textContent = i === count - 1 ? last : SYMBOLS[rnd(SYMBOLS.length)];
       strip.append(d);
     }
-    strip.style.transition = 'none';
+    strip.getAnimations().forEach((an) => an.cancel());
     strip.style.transform = 'translateY(0)';
     reel.classList.remove('win');
     return strip;
@@ -337,46 +337,89 @@
     slot.result.classList.add('hidden');
     slot.msg.textContent = 'Zieh am Hebel!';
     slot.lever.classList.remove('locked', 'pulled');
+    slot.box.querySelector('.slot-machine').classList.remove('won', 'spinning');
     slot.box.classList.remove('hidden');
   }
 
   function closeSlot() { slot.box.classList.add('hidden'); }
 
+  function confetti() {
+    if (reduceMotion) return;
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement('span');
+      c.className = 'confetti';
+      c.textContent = ['🍺', '🍻', '🍺', '✨'][rnd(4)];
+      c.style.left = rnd(100) + 'vw';
+      document.body.append(c);
+      const fall = window.innerHeight + 100;
+      const drift = rnd(160) - 80;
+      const anim = c.animate([
+        { transform: 'translate(0,0) rotate(0deg)' },
+        { transform: `translate(${drift}px, ${fall}px) rotate(${rnd(720) - 360}deg)` },
+      ], { duration: 1400 + rnd(1200), delay: rnd(500), easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' });
+      anim.onfinish = () => c.remove();
+    }
+  }
+
   function spin() {
     if (slot.busy) return;
     slot.busy = true;
+    const machine = slot.box.querySelector('.slot-machine');
     slot.lever.classList.add('pulled', 'locked');
     setTimeout(() => slot.lever.classList.remove('pulled'), 350);
     if (navigator.vibrate) navigator.vibrate(30);
     slot.pick = slot.pool[rnd(slot.pool.length)];
-    slot.msg.textContent = 'Rattert …';
     slot.result.classList.add('hidden');
+    machine.classList.remove('won');
+    if (!reduceMotion) machine.classList.add('spinning');
+    const texts = ['Rattert …', 'Durst-Algorithmus läuft …', 'Prost wird berechnet …', 'Gleich …'];
+    let t = 0;
+    slot.msg.textContent = texts[0];
+    const msgTimer = setInterval(() => { slot.msg.textContent = texts[++t % texts.length]; }, 600);
 
     const h = slot.reels[0].getBoundingClientRect().height;
-    const stops = [];
-    slot.reels.forEach((reel, i) => {
-      const count = reduceMotion ? 2 : 22 + i * 8;
-      const strip = fillStrip(reel, count, '🍺');
-      const dur = reduceMotion ? 0.3 : 1.4 + i * 0.55;
-      strip.getBoundingClientRect(); // Startposition festschreiben
-      strip.style.transition = `transform ${dur}s cubic-bezier(.15,.7,.25,1.04)`;
-      strip.style.transform = `translateY(${-(count - 1) * h}px)`;
-      stops.push(new Promise((res) => setTimeout(() => {
+    const stops = slot.reels.map((reel, i) => {
+      // Streifen: viele Zufallssymbole, dann das Bier, dahinter eins zum Überschwingen
+      const count = reduceMotion ? 3 : 34 + i * 8;
+      const strip = fillStrip(reel, count, '🍻');
+      const kids = strip.children;
+      kids[count - 2].textContent = '🍺';
+      const stop = (count - 2) * h;
+      const dur = reduceMotion ? 300 : 2000 + i * 450; // ca. 2 s drehen, Walzen stoppen nacheinander
+      const frames = reduceMotion
+        ? [{ transform: 'translateY(0)' }, { transform: `translateY(${-stop}px)` }]
+        : [
+            { transform: 'translateY(0)', filter: 'blur(0)', offset: 0, easing: 'ease-in' },
+            { transform: `translateY(${-2 * h}px)`, filter: 'blur(2px)', offset: 0.08, easing: 'linear' },
+            { transform: `translateY(${-(stop - 2 * h)}px)`, filter: 'blur(3px)', offset: 0.72, easing: 'ease-out' },
+            { transform: `translateY(${-(stop + 0.45 * h)}px)`, filter: 'blur(0)', offset: 0.83, easing: 'ease-in-out' },
+            { transform: `translateY(${-(stop - 0.25 * h)}px)`, offset: 0.91, easing: 'ease-in-out' },
+            { transform: `translateY(${-(stop + 0.1 * h)}px)`, offset: 0.96, easing: 'ease-in-out' },
+            { transform: `translateY(${-stop}px)`, filter: 'blur(0)', offset: 1 },
+          ];
+      const anim = strip.animate(frames, { duration: dur, fill: 'forwards' });
+      return anim.finished.then(() => {
         if (navigator.vibrate) navigator.vibrate(15);
-        res();
-      }, dur * 1000)));
+        reel.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 180 });
+      });
     });
 
     Promise.all(stops).then(() => {
+      clearInterval(msgTimer);
+      machine.classList.remove('spinning');
+      machine.classList.add('won');
       slot.reels.forEach((r) => r.classList.add('win'));
-      if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
-      const b = slot.pick;
       slot.msg.textContent = '🍺 🍺 🍺';
-      slot.name.textContent = b.name;
-      slot.meta.textContent = fmtDist(b.dist) + ' · ' + b.type + ' · ' + b.statusText;
-      slot.result.classList.remove('hidden');
-      slot.lever.classList.remove('locked');
-      slot.busy = false;
+      confetti();
+      if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+      setTimeout(() => {
+        const b = slot.pick;
+        slot.name.textContent = b.name;
+        slot.meta.textContent = fmtDist(b.dist) + ' · ' + b.type + ' · ' + b.statusText;
+        slot.result.classList.remove('hidden');
+        slot.lever.classList.remove('locked');
+        slot.busy = false;
+      }, 900);
     });
   }
 

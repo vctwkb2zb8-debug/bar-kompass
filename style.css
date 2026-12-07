@@ -127,7 +127,7 @@ h1 { margin: 18px 0 6px; font-size: 32px; }
 }
 .slot-sign {
   background: #1a0d05; color: #f5c451; font-weight: 800; letter-spacing: 1px;
-  border-radius: 12px; padding: 8px; margin: 0 50px 14px 0; font-size: 15px;
+  border-radius: 12px; padding: 4px 8px; margin: 0 50px 14px 0; font-size: 15px;
   text-shadow: 0 0 8px #f5a623;
 }
 .slot-body { display: flex; align-items: flex-end; gap: 6px; }
@@ -143,8 +143,37 @@ h1 { margin: 18px 0 6px; font-size: 32px; }
 }
 .strip { will-change: transform; }
 .strip div { height: var(--h); display: flex; align-items: center; justify-content: center; font-size: 42px; }
-.reel.win { animation: winglow .4s ease-in-out 3 alternate; }
-@keyframes winglow { to { box-shadow: 0 0 0 3px #f5c451, 0 0 18px #f5c451; } }
+.reel.win { animation: winflash .22s steps(1) 8; }
+@keyframes winflash {
+  0% { background: #f5c451; box-shadow: 0 0 0 3px #fff, 0 0 24px #f5c451; }
+  50% { background: #fff; box-shadow: none; }
+}
+.reel::after { /* Glanz auf der Walze */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, #0005, transparent 25%, transparent 75%, #0005);
+}
+
+/* Glühbirnen am Schild */
+.bulbs { display: flex; justify-content: center; gap: 7px; margin: 2px 0; }
+.bulbs i { width: 7px; height: 7px; border-radius: 50%; background: #6b4b10; }
+.spinning .bulbs i, .won .bulbs i { animation: bulb .5s steps(1) infinite; }
+.spinning .bulbs i:nth-child(odd), .won .bulbs i:nth-child(odd) { animation-delay: .25s; }
+.won .bulbs i { animation-duration: .2s; }
+@keyframes bulb { 0% { background: #fff7c2; box-shadow: 0 0 8px #ffd54a; } 50% { background: #6b4b10; box-shadow: none; } }
+
+/* Automat ruckelt beim Drehen */
+.slot-machine.spinning { animation: rattle .09s linear infinite; }
+@keyframes rattle {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-1.5px, 1px) rotate(-.4deg); }
+  50% { transform: translate(1px, -1px) rotate(.3deg); }
+  75% { transform: translate(1.5px, .5px) rotate(-.2deg); }
+}
+.slot-machine.won { animation: thump .35s ease-out; }
+@keyframes thump { 40% { transform: scale(1.04); } }
+
+/* Bier-Konfetti */
+.confetti { position: fixed; top: -50px; font-size: 30px; pointer-events: none; z-index: 11; }
 
 .lever { position: relative; width: 40px; height: 150px; cursor: grab; touch-action: none; flex: none; margin-bottom: 4px; }
 .lever-base { position: absolute; left: 4px; bottom: 0; width: 22px; height: 46px; background: #444; border-radius: 6px; box-shadow: inset 0 2px 4px #0008; }
