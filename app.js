@@ -9,17 +9,18 @@
   ];
   // Kategorien: Suchradius in Metern klein anfangen, bei zu wenigen Treffern erweitern
   const CATS = {
-    all: { radii: [500, 1500, 4000], limit: ' 500', label: 'Lokale', match: () => true },
+    all: { radii: [500, 1500, 4000], limit: ' 500', amenity: 'bar|pub|biergarten|nightclub', label: 'Lokale', match: () => true },
     // Datenschutz: Der Server bekommt dieselbe Abfrage wie bei "Alle", nur mit größerem Radius.
     // Gefiltert wird erst auf dem Handy, damit niemand sieht, dass gezielt Gay Bars gesucht werden.
-    gay: { radii: [3000, 10000, 25000], limit: '', label: 'Gay Bars', match: (b) => b.lgbtq },
+    // Cafés kommen dazu, weil manche Szene-Lokale in OSM als Café eingetragen sind.
+    gay: { radii: [3000, 10000, 25000], limit: '', amenity: 'bar|pub|biergarten|nightclub|cafe', label: 'Gay Bars', match: (b) => b.lgbtq },
   };
   const REFETCH_DIST = 300;            // neu laden, wenn man sich so weit bewegt hat
   const REFETCH_AGE = 20 * 60 * 1000;  // oder die Daten so alt sind
   const MIN_FETCH_GAP = 60 * 1000;     // nie öfter als einmal pro Minute abfragen
   const ARRIVED = 25;                  // "Du bist da" unter dieser Distanz (m)
   const ROULETTE_RADIUS = 1500;
-  const TYPES = { bar: 'Bar', pub: 'Kneipe', biergarten: 'Biergarten', nightclub: 'Club' };
+  const TYPES = { bar: 'Bar', pub: 'Kneipe', biergarten: 'Biergarten', nightclub: 'Club', cafe: 'Café' };
 
   // ---------- Zustand ----------
   const st = {
@@ -79,7 +80,7 @@
     const lon = Math.round(center.lon * 1000) / 1000;
     const r = radius + 150; // Puffer für den gerundeten Abfragepunkt
     const q = '[out:json][timeout:20];' +
-      `nwr(around:${r},${lat},${lon})["amenity"~"^(bar|pub|biergarten|nightclub)$"];` +
+      `nwr(around:${r},${lat},${lon})["amenity"~"^(${CATS[cat].amenity})$"];` +
       `out center tags qt${CATS[cat].limit};`;
     let lastErr;
     for (const url of ENDPOINTS) {
