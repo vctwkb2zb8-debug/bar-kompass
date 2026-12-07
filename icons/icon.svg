@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23264a"/>
+      <stop offset="1" stop-color="#121428"/>
+    </linearGradient>
+    <linearGradient id="beer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7b733"/>
+      <stop offset="1" stop-color="#e08a12"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(-16 6)">
+  <!-- Henkel -->
+  <path d="M352 200 h28 a52 52 0 0 1 52 52 v70 a52 52 0 0 1 -52 52 h-28" fill="none" stroke="#e9eef7" stroke-width="30" stroke-linecap="round"/>
+  <!-- Krug -->
+  <rect x="112" y="150" width="250" height="290" rx="34" fill="#e9eef7"/>
+  <rect x="132" y="190" width="210" height="230" rx="20" fill="url(#beer)"/>
+  <!-- Schaum -->
+  <g fill="#fffaf0">
+    <circle cx="150" cy="160" r="40"/>
+    <circle cx="205" cy="138" r="48"/>
+    <circle cx="268" cy="142" r="46"/>
+    <circle cx="326" cy="162" r="40"/>
+    <rect x="112" y="150" width="250" height="44"/>
+  </g>
+  <!-- Kompass -->
+  <circle cx="237" cy="310" r="82" fill="#1b1e3b" stroke="#fffaf0" stroke-width="8"/>
+  <g stroke="#fffaf0" stroke-width="6" stroke-linecap="round">
+    <line x1="237" y1="236" x2="237" y2="252"/>
+    <line x1="237" y1="368" x2="237" y2="384"/>
+    <line x1="163" y1="310" x2="179" y2="310"/>
+    <line x1="295" y1="310" x2="311" y2="310"/>
+  </g>
+  <g transform="rotate(35 237 310)">
+    <polygon points="237,240 259,310 215,310" fill="#ff4d4d"/>
+    <polygon points="237,380 259,310 215,310" fill="#fffaf0"/>
+  </g>
+  <circle cx="237" cy="310" r="9" fill="#1b1e3b" stroke="#fffaf0" stroke-width="4"/>
+  </g>
+</svg>

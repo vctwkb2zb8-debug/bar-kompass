@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://overpass.private.coffee https://ovp.dresel.systems; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Bar-Kompass</title>
+  <meta name="description" content="Kompass, der zur nächsten geöffneten Bar zeigt.">
+  <meta name="theme-color" content="#121428">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bar-Kompass">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Startbildschirm: iOS gibt Kompass und Standort nur nach einem Tipp frei -->
+    <section id="start" class="screen">
+      <img src="icons/icon.svg" alt="" class="logo">
+      <h1>Bar-Kompass</h1>
+      <p class="lead">Zeigt dir den Weg zur nächsten geöffneten Bar, Kneipe oder zum nächsten Biergarten.</p>
+      <button id="startBtn" class="btn primary">Los geht's</button>
+      <p class="fine">Braucht Zugriff auf Standort und Bewegungssensoren. Dein Standort verlässt dein Handy nur gerundet, um Lokale in der Nähe abzufragen. <a href="datenschutz.html">Datenschutz</a></p>
+    </section>
+
+    <section id="main" class="screen hidden">
+      <header class="top">
+        <span id="modeBadge" class="badge hidden"></span>
+        <span id="gpsInfo" class="gps"></span>
+      </header>
+
+      <div class="compass-wrap">
+        <div id="dial" class="dial" aria-hidden="true">
+          <span class="n">N</span>
+        </div>
+        <svg id="arrow" class="arrow" viewBox="0 0 100 100" aria-hidden="true">
+          <polygon points="50,6 72,62 50,52 28,62" />
+        </svg>
+      </div>
+
+      <div class="target">
+        <div id="distance" class="distance">…</div>
+        <div id="targetName" class="name">Suche Lokale in deiner Nähe</div>
+        <div id="targetStatus" class="status"></div>
+        <a id="routeBtn" class="btn small hidden" target="_blank" rel="noopener noreferrer">Route in Google Maps</a>
+      </div>
+
+      <p id="hint" class="hint hidden"></p>
+
+      <div class="actions">
+        <button id="rouletteBtn" class="btn">🎲 Bar-Roulette</button>
+        <button id="nearestBtn" class="btn hidden">Zur nächsten</button>
+      </div>
+
+      <h2 class="list-title">Die 3 nächsten</h2>
+      <ol id="list" class="list"></ol>
+
+      <label class="toggle">
+        <input type="checkbox" id="onlyConfirmed">
+        Nur Lokale mit bestätigten Öffnungszeiten
+      </label>
+
+      <footer class="foot">
+        Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-Mitwirkende</a> (ODbL).
+        Angaben ohne Gewähr. Bitte nicht beim Fahren benutzen.
+        <a href="datenschutz.html">Datenschutz</a>
+      </footer>
+    </section>
+  </main>
+  <script src="oh.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
